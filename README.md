@@ -54,6 +54,66 @@ Arguments:
   * `num_frames`: Number of frames to process. Set to -1 to process all images in the directory. 
   * `device`: Device to run inference on (cuda or cpu). 
 
+## Material Evaluation (Table 1)
+
+`eval.py` reproduces the material metrics reported in Table 1 of MVInverse on the InteriorVerse test split. Install the additional evaluation dependencies with `pip install pyexr safetensors tqdm` (also listed in `requirements.txt`; note that `pyexr` requires system OpenEXR libraries, e.g. `libopenexr-dev` on Ubuntu/Debian).
+
+### Dataset layout
+
+Download the InteriorVerse test split and organize it as follows:
+
+```
+datasets/interiorverse/
+├── test.txt
+└── data/<scene_id>/
+    ├── <frame>_im.exr
+    ├── <frame>_albedo.exr
+    ├── <frame>_material.exr   # R: roughness, G: metallic
+    ├── <frame>_mask.exr
+    ├── <frame>_depth.exr
+    └── <frame>_normal.exr
+```
+
+`test.txt` contains one scene id per line.
+
+### Run
+
+By default, `eval.py` automatically downloads the released checkpoint from Hugging Face (`maddog241/mvinverse`):
+
+```bash
+python eval.py --dataset datasets/interiorverse --save_dir results/material_eval
+```
+
+To evaluate a local checkpoint file instead:
+
+```bash
+python eval.py \
+    --ckpt <path/to/mvinverse_checkpoint.pt> \
+    --dataset datasets/interiorverse \
+    --save_dir results/material_eval \
+    --dump_per_sample
+```
+
+Arguments:
+
+- `--dataset`: root directory containing `test.txt` and `data/`.
+- `--ckpt`: Hugging Face Hub repo ID (default: `maddog241/mvinverse`) or a local MVInverse checkpoint (`.pt`, `.pth`, or `.safetensors`); local checkpoints are strictly key-checked on load.
+- `--save_dir`: directory for `results_<checkpoint_name>.json` and optional per-sample CSV.
+- `--limit`: optional number of samples for a quick check.
+- `--dump_per_sample`: also save per-sample metrics, albedo scale, and valid mask ratio.
+- `--use_mask`: Table 1 protocol, enabled by default. `--no_mask` is for ablation only.
+- `--device`: optional `cuda` or `cpu` device selection.
+
+Evaluation protocol:
+
+- InteriorVerse valid-region masks are used by default: albedo metrics use `mask > 0.5` together with finite depth and normal; material metrics use `mask > 0.5` with finite material and non-degenerate roughness/metallic values.
+- Albedo is multiplied by a per-channel least-squares scale fitted on valid pixels and clamped to `[0, 1]`.
+- Invalid albedo pixels are replaced with ground truth before SSIM and LPIPS; PSNR is computed on valid pixels.
+- Metallic and roughness RMSE are computed on valid material pixels in linear space; sRGB diagnostics are also reported.
+- LPIPS uses AlexNet (`alex`, v0.1); its pretrained weights and the AlexNet backbone weights are downloaded on first run if not cached.
+
+The primary Table 1 metrics are `SSIM`, `PSNR`, `LPIPS`, `Metallic_RMSE`, and `Roughness_RMSE` in `results_<checkpoint_name>.json`. The `*_sRGB` fields are auxiliary diagnostics.
+
 ## Training 
 
 Please see [Training Guide](training/README.md)

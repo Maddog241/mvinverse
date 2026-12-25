@@ -2,6 +2,11 @@ pillow
 opencv-python
 huggingface_hub
 
+# material evaluation (Table 1)
+pyexr
+safetensors
+tqdm
+
 # training
 hydra-core
 iopath

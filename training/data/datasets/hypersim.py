@@ -10,7 +10,7 @@ import h5py
 from data.dataset_util import *
 from data.base_dataset import BaseDataset
 
-from pi3.utils.color import srgb_to_linear
+from mvinverse.utils.color import srgb_to_linear
 
 def read_hdf(path):
     fd = h5py.File(path, 'r')
